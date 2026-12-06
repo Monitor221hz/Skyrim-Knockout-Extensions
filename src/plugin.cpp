@@ -46,6 +46,7 @@ void InitializeSerialization()
 
 
 SKSEPluginLoad(const SKSE::LoadInterface *skse) {
+	SKSE::Init(skse, { .log = false, .trampoline = true, .trampolineSize = 128 });
     SKSE::Init(skse);
 	SetupLog();
 
@@ -56,7 +57,6 @@ SKSEPluginLoad(const SKSE::LoadInterface *skse) {
 	}
 	// InitializeSerialization();
 	KnockoutExtensions::Settings::Load();
-
 	KnockoutExtensions::UnconsciousFuncHook::Install();
 	KnockoutExtensions::BleedoutStateHook::Install();
 	KnockoutExtensions::MainUpdateHook::Install();
