@@ -126,12 +126,12 @@ namespace KnockoutExtensions
                         //This was causing crashes; replaced with RE::TESObjectREFR::OpenContainer(int type)
                         //0 is normal open container (no stealing)
                         //1 is stealing
-                        actor->OpenContainer(1);
+                        RE::ContainerMenu::OpenMenu(actor, RE::ContainerMenu::ContainerMode::kSteal);
                         return true;
                     }
                     //OpenInventory(actor, 1);
                     //same as above
-                    actor->OpenContainer(0);
+                    RE::ContainerMenu::OpenMenu(actor, RE::ContainerMenu::ContainerMode::kLoot);
                     return true;
                 }
             }
