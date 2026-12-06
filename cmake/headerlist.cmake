@@ -5,4 +5,5 @@ set(headers ${headers}
     src/hook.h 
     src/settings.h
     src/knockout.h
+    src/questcheck.h
 )
