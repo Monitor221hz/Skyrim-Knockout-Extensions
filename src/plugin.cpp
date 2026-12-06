@@ -14,7 +14,7 @@ void MessageHandler(SKSE::MessagingInterface::Message* a_msg)
 	case SKSE::MessagingInterface::kDataLoaded:
 		KnockoutExtensions::KnockoutHandler::SyncTime();
         KnockoutExtensions::Settings::Load();
-		KnockoutExtensions::GetDeadConditionHook::Install()
+		KnockoutExtensions::GetDeadConditionHook::Install();
 		break;
 	case SKSE::MessagingInterface::kPostLoad:
 		break;

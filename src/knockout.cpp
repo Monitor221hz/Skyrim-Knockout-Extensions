@@ -10,7 +10,8 @@ namespace KnockoutExtensions
             a_actor->StopCombat();
         }
         a_actor->InterruptCast(false); 
-        a_actor->PauseCurrentDialogue(); 
+        //a_actor->PauseCurrentDialogue();
+        a_actor->StopCurrentDialogue();
         a_actor->StopInteractingQuick(true);  
     }
 
@@ -34,7 +35,8 @@ namespace KnockoutExtensions
                 {
                     if (!scene->actorFlags[i].any(SCENE_ACTOR_FLAG::kOptional))
                     {
-                        RE::DebugNotification("Non-optional actors in active Scenes cannot become unconscious.");
+                        //RE::DebugNotification("Non-optional actors in active Scenes cannot become unconscious.");
+                        RE::SendHUDMessage::ShowHUDMessage("Non-optional actors in active Scenes cannot become unconscious.");
                         return false; 
                     }
                 }
@@ -56,7 +58,8 @@ namespace KnockoutExtensions
                 {
                     if (alias->flags.any(BGSBaseAlias::FLAGS::kReserves) && !alias->flags.any(BGSBaseAlias::FLAGS::kAllowDead))
                     {
-                        RE::DebugNotification("Reserved, death disallowed actors cannot be unconscious to prevent breaking quests.");
+                        //RE::DebugNotification("Reserved, death disallowed actors cannot be unconscious to prevent breaking quests.");
+                        RE::SendHUDMessage::ShowHUDMessage("Reserved, death disallowed actors cannot be unconscious to prevent breaking quests.");
                         return false; 
                     }
                 }
