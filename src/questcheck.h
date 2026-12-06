@@ -56,13 +56,15 @@ namespace KnockoutExtensions
             }
 
             SCRIPT_FUNCTION::Condition_t* replacement = GetDead;
+            //void* replacement = GetDead;
+
             if (command->conditionFunction == replacement)
             {
                 return; // already installed (e.g. called twice)
             }
 
             _GetDead = command->conditionFunction;
-            REL::safe_write(reinterpret_cast<std::uintptr_t>(std::addressof(command->conditionFunction)), replacement);
+            REL::safe_write(reinterpret_cast<std::uintptr_t>(std::addressof(command->conditionFunction)), replacement, sizeof(SCRIPT_FUNCTION::Condition_t*));
 
             SKSE::log::info("GetDead condition hook installed: quest conditions treat knocked-out actors as alive.");
         }
