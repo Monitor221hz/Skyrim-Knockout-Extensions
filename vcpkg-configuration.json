@@ -1,17 +1,17 @@
 {
-    "default-registry": {
-        "kind": "git",
-        "repository": "https://github.com/microsoft/vcpkg.git",
-        "baseline": "cc288af760054fa489574bd8e22d05aa8fa01e5c"
-    },
-    "registries": [
-        {
-            "kind": "git",
-            "repository": "https://github.com/Monitor221hz/modding-vcpkg-ports",
-            "baseline": "aa6db1d21b631042af707a8ff7a5ac2c8e42abd6",
-            "packages": [
-                "commonlibsse-ng-fork"
-            ]
-        }
-    ]
+  "default-registry": {
+    "kind": "git",
+    "baseline": "0e54c56a29db185d784a3afeb864b8ca822c1866",
+    "repository": "https://github.com/microsoft/vcpkg.git"
+  },
+  "registries": [
+    {
+      "kind": "git",
+      "baseline": "9f4386dc815ee0b239e76160d6ca4369d1978798",
+      "repository": "https://github.com/Monitor221hz/modding-vcpkg-ports",
+      "packages": [
+        "commonlibsse-ng-fork"
+      ]
+    }
+  ]
 }

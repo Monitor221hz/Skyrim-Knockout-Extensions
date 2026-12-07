@@ -1,6 +1,8 @@
 #include "log.h"
 #include "hook.h"
 #include "settings.h"
+#include "questcheck.h"
+
 void OnDataLoaded()
 {
    
@@ -12,6 +14,7 @@ void MessageHandler(SKSE::MessagingInterface::Message* a_msg)
 	case SKSE::MessagingInterface::kDataLoaded:
 		KnockoutExtensions::KnockoutHandler::SyncTime();
         KnockoutExtensions::Settings::Load();
+		KnockoutExtensions::GetDeadConditionHook::Install();
 		break;
 	case SKSE::MessagingInterface::kPostLoad:
 		break;
@@ -43,6 +46,7 @@ void InitializeSerialization()
 
 
 SKSEPluginLoad(const SKSE::LoadInterface *skse) {
+	SKSE::Init(skse, { .log = false, .trampoline = true, .trampolineSize = 128 });
     SKSE::Init(skse);
 	SetupLog();
 
@@ -53,7 +57,6 @@ SKSEPluginLoad(const SKSE::LoadInterface *skse) {
 	}
 	// InitializeSerialization();
 	KnockoutExtensions::Settings::Load();
-
 	KnockoutExtensions::UnconsciousFuncHook::Install();
 	KnockoutExtensions::BleedoutStateHook::Install();
 	KnockoutExtensions::MainUpdateHook::Install();

@@ -35,11 +35,19 @@ endif()
 # set(OUTPUT_FOLDER "C:/path/to/any/folder")
 
 # Setup your SKSE plugin as an SKSE plugin!
-find_package(CommonLibSSE CONFIG REQUIRED)
-find_package(directxtk CONFIG REQUIRED)
+#find_package(CommonLibSSE CONFIG REQUIRED)
+#find_package(directxtk CONFIG REQUIRED)
 include(cmake/headerlist.cmake)
 include(cmake/sourcelist.cmake)
+
+set(BUILD_TESTS OFF CACHE BOOL "" FORCE)
+add_subdirectory(commonlibsse-ng)
+include(${CMAKE_CURRENT_SOURCE_DIR}/commonlibsse-ng/cmake/CommonLibSSE.cmake)
+
+
 add_commonlibsse_plugin(${PROJECT_NAME} SOURCES ${headers} ${sources}) # <--- specifies plugin.cpp
+
+target_link_libraries(${PROJECT_NAME} PUBLIC CommonLibSSE::CommonLibSSE) 
 
 target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_23) # <--- use C++23 standard
 target_precompile_headers(${PROJECT_NAME} PRIVATE src/PCH.h) # <--- PCH.h is required!
