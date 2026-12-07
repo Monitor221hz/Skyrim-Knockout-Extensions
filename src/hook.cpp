@@ -18,6 +18,12 @@ namespace KnockoutExtensions
         auto* target_state = target_actor->AsActorState(); 
         if (target_state && target_state->GetLifeState() == ACTOR_LIFE_STATE::kUnconcious) 
         { 
+            if (KnockoutHandler::IsFinisher(a_hitData, attacker))
+            {
+                KnockoutHandler::FinishOff(target_actor, attacker, a_hitData->totalDamage);
+                return _ProcessHitEvent(a_target, a_hitData);
+            }
+
             a_hitData->totalDamage = 0.f; 
             a_hitData->flags.set(HitData::Flag::kBlocked);
             a_hitData->skill = RE::ActorValue::kNone; 

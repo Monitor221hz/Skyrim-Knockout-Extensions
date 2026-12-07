@@ -20,6 +20,9 @@ namespace KnockoutExtensions
             static bool CanPassOut(Actor *a_actor);
             static void ApplyUnconscious(Actor* a_actor);
             static void ApplyUnconscious(Actor* a_actor, Actor* a_causer);
+            //Newly added helper functions
+            static bool IsFinisher(const HitData* a_hitData, Actor* a_attacker);
+            static void FinishOff(Actor* a_actor, Actor* a_killer, float a_damage);
 
             static void RecoverUnconscious(Actor* a_actor);
 
@@ -54,6 +57,9 @@ namespace KnockoutExtensions
             
             static void InterruptAll(Actor* a_actor);
             static void SetUnconsciousFlags(Actor *a_actor);
+            //New helper functions
+            static void ClearUnconsciousFlags(Actor* a_actor);
+
     };
 
 }

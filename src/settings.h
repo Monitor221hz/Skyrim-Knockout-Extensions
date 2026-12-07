@@ -25,6 +25,7 @@ namespace KnockoutExtensions
             knockoutTriggerOptions.essentialDown = ini.GetBoolValue("Triggers", "EssentialDown", true);
             knockoutTriggerOptions.humanoidOnly = ini.GetBoolValue("Triggers", "HumanoidOnly", true);
             knockoutTriggerOptions.brawlKnockouts = ini.GetBoolValue("Triggers", "BrawlKnockouts", true); 
+            knockoutTriggerOptions.finishOff = ini.GetBoolValue("Triggers", "FinishOff", true); 
 
             unconsciousStatusOptions.durationHours = static_cast<float>(ini.GetDoubleValue("Status", "UnconsciousDuration", 8.0));
             unconsciousStatusOptions.isCrime = ini.GetBoolValue("Status", "IsCrime", true);
@@ -48,6 +49,8 @@ namespace KnockoutExtensions
 
         [[nodiscard]] static bool GetKnockoutHumanoidOnly() { return knockoutTriggerOptions.humanoidOnly; }
 
+        [[nodiscard]] static bool GetFinishOff() { return knockoutTriggerOptions.finishOff; }
+
 
         private:
 
@@ -57,7 +60,8 @@ namespace KnockoutExtensions
             bool backBash = true;
             bool bleedoutBash = true;
             bool humanoidOnly = true; 
-            bool brawlKnockouts = true; 
+            bool brawlKnockouts = true;
+            bool finishOff = true;
         };
 
         struct UnconsciousStatus

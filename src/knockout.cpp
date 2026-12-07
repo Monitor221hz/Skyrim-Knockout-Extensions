@@ -127,23 +127,66 @@ namespace KnockoutExtensions
         }
         SetUnconsciousFlags(a_actor); 
     }
-    void KnockoutHandler::RecoverUnconscious(Actor *a_actor)
+
+    bool KnockoutHandler::IsFinisher(const HitData* a_hitData, Actor* a_attacker)
+    {
+        if (!Settings::GetFinishOff() || !a_attacker->IsPlayerRef()) { return false; }
+        if (a_hitData->flags.any(HitData::Flag::kBash)) { return false; } // bashes knock out, never kill
+
+        auto* weapon = a_hitData->weapon;
+        if (!weapon) { return false; }
+
+        switch (weapon->GetWeaponType())
+        {
+        case WEAPON_TYPE::kHandToHandMelee: // fists knock out (BrawlKnockouts)
+        case WEAPON_TYPE::kStaff:           // staff hits are spells, not blades
+            return false;
+        default:
+            return true;                    // blades, blunt, bows, crossbows
+        }
+    }
+
+    void KnockoutHandler::FinishOff(Actor* a_actor, Actor* a_killer, float a_damage)
+    {
+        UntrackActor(a_actor);                           // or the wake-up timer revives the corpse
+        ClearUnconsciousFlags(a_actor);                  // shared cleanup from step 1
+        a_actor->SetLifeState(ACTOR_LIFE_STATE::kAlive); // IsDeadHook would otherwise say "already dead"
+        a_actor->KillImpl(a_killer, a_damage, true, true);
+    }
+
+    void KnockoutHandler::ClearUnconsciousFlags(Actor* a_actor)
     {
         auto& rtd = a_actor->GetActorRuntimeData();
         rtd.boolFlags.reset(Actor::BOOL_FLAGS::kDoNotShowOnStealthMeter);
         rtd.boolBits.reset(Actor::BOOL_BITS::kMurderAlarm);
         if (rtd.movementController && rtd.movementController->GetControlsDriven())
         {
-            rtd.movementController->SetAIDriven(); 
+            rtd.movementController->SetAIDriven();
 
         }
-        auto* actor_state = a_actor->AsActorState(); 
+
+        auto* actor_state = a_actor->AsActorState();
         if (actor_state)
         {
-            auto& state1 = actor_state->actorState1; 
-            state1.knockState = KNOCK_STATE_ENUM::kGetUp; 
-            state1.sitSleepState = SIT_SLEEP_STATE::kNormal; 
+            auto& state1 = actor_state->actorState1;
+            state1.sitSleepState = SIT_SLEEP_STATE::kNormal;
         }
+        
+    }
+
+    void KnockoutHandler::RecoverUnconscious(Actor *a_actor)
+    {
+        auto& rtd = a_actor->GetActorRuntimeData();
+
+        ClearUnconsciousFlags(a_actor);
+
+        auto* actor_state = a_actor->AsActorState();
+        if (actor_state)
+        {
+            auto& state1 = actor_state->actorState1;
+            state1.knockState = KNOCK_STATE_ENUM::kGetUp;
+        }
+
         if (a_actor->Is3DLoaded()) 
         { 
             a_actor->Update3DModel(); 
