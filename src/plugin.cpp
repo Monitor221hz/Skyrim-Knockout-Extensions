@@ -2,6 +2,7 @@
 #include "hook.h"
 #include "settings.h"
 #include "questcheck.h"
+#include "wake.h"
 
 void OnDataLoaded()
 {
@@ -10,11 +11,15 @@ void OnDataLoaded()
 
 void MessageHandler(SKSE::MessagingInterface::Message* a_msg)
 {
+	if (!a_msg) { return; }
 	switch (a_msg->type) {
 	case SKSE::MessagingInterface::kDataLoaded:
 		KnockoutExtensions::KnockoutHandler::SyncTime();
         KnockoutExtensions::Settings::Load();
 		KnockoutExtensions::GetDeadConditionHook::Install();
+		break;
+	case SKSE::MessagingInterface::kInputLoaded:
+		KnockoutExtensions::WakeInputHandler::Register();
 		break;
 	case SKSE::MessagingInterface::kPostLoad:
 		break;
@@ -36,6 +41,11 @@ void InitializeSerialization()
 {
 	SKSE::log::trace("Initializing cosave serialization...");
 	auto *serde = SKSE::GetSerializationInterface();
+	if (!serde)
+	{
+		SKSE::log::error("Serialization interface unavailable; unconscious actors won't be saved.");
+		return;
+	}
 	serde->SetUniqueID(KnockoutExtensions::SerializeCode);
 	serde->SetSaveCallback(KnockoutExtensions::KnockoutHandler::GameSaveCallback);
 	serde->SetRevertCallback(KnockoutExtensions::KnockoutHandler::GameRevertCallback);
@@ -51,8 +61,8 @@ SKSEPluginLoad(const SKSE::LoadInterface *skse) {
 	SetupLog();
 
 
-    auto messaging = SKSE::GetMessagingInterface();
-	if (!messaging->RegisterListener("SKSE", MessageHandler)) {
+    auto* messaging = SKSE::GetMessagingInterface();
+	if (!messaging || !messaging->RegisterListener("SKSE", MessageHandler)) {
 		return false;
 	}
 	// InitializeSerialization();

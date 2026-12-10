@@ -31,6 +31,9 @@ namespace KnockoutExtensions
             unconsciousStatusOptions.isCrime = ini.GetBoolValue("Status", "IsCrime", true);
             unconsciousStatusOptions.isConsideredDead = ini.GetBoolValue("Status", "IsConsideredDead", true); 
 
+            wakeOptions.key = static_cast<int>(ini.GetLongValue("Wake", "WakeKey", 34));
+            wakeOptions.holdSeconds = static_cast<float>(ini.GetDoubleValue("Wake", "WakeHoldSeconds", 0.5));
+
         }
 
         [[nodiscard]] static bool GetTriggerEssentialDown() { return knockoutTriggerOptions.essentialDown; }
@@ -50,6 +53,10 @@ namespace KnockoutExtensions
         [[nodiscard]] static bool GetKnockoutHumanoidOnly() { return knockoutTriggerOptions.humanoidOnly; }
 
         [[nodiscard]] static bool GetFinishOff() { return knockoutTriggerOptions.finishOff; }
+
+        [[nodiscard]] static int GetWakeKey() { return wakeOptions.key; }
+
+        [[nodiscard]] static float GetWakeHoldSeconds() { return wakeOptions.holdSeconds; }
 
 
         private:
@@ -75,6 +82,14 @@ namespace KnockoutExtensions
         static inline KnockoutTriggers knockoutTriggerOptions; 
 
         static inline UnconsciousStatus unconsciousStatusOptions; 
+
+        struct WakeOptions
+        {
+            int key = 34;             // G; 0 or less disables waking
+            float holdSeconds = 0.5f; // 0 wakes on press
+        };
+
+        static inline WakeOptions wakeOptions;
 
 
 

@@ -6,4 +6,5 @@ set(headers ${headers}
     src/settings.h
     src/knockout.h
     src/questcheck.h
+    src/wake.h
 )
