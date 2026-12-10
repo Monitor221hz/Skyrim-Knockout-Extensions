@@ -10,14 +10,21 @@ namespace KnockoutExtensions
     {
         if (!a_target || !a_hitData || a_target->GetFormType() != FormType::ActorCharacter) { return _ProcessHitEvent(a_target, a_hitData); }
 
-        auto* attacker = a_hitData->aggressor.get().get();
+        auto attackerPtr = a_hitData->aggressor.get(); // keep the reference alive for this call
+        auto* attacker = attackerPtr.get();
         auto* target_actor = a_target->As<Actor>();
 
-        if (!attacker || target_actor->IsPlayerRef() || !KnockoutHandler::CanPassOut(target_actor)) { return _ProcessHitEvent(a_target, a_hitData); }
+        if (!attacker || !target_actor || target_actor->IsPlayerRef() || !KnockoutHandler::CanPassOut(target_actor)) { return _ProcessHitEvent(a_target, a_hitData); }
         
         auto* target_state = target_actor->AsActorState(); 
         if (target_state && target_state->GetLifeState() == ACTOR_LIFE_STATE::kUnconcious) 
         { 
+            if (KnockoutHandler::IsFinisher(a_hitData, attacker))
+            {
+                KnockoutHandler::FinishOff(target_actor, attacker, a_hitData->totalDamage);
+                return _ProcessHitEvent(a_target, a_hitData);
+            }
+
             a_hitData->totalDamage = 0.f; 
             a_hitData->flags.set(HitData::Flag::kBlocked);
             a_hitData->skill = RE::ActorValue::kNone; 
@@ -71,7 +78,7 @@ namespace KnockoutExtensions
 
     bool BleedoutStateHook::SetLifeState(Actor *a_actor, ACTOR_LIFE_STATE a_lifeState)
     {
-        if (!a_actor || a_lifeState != ACTOR_LIFE_STATE::kEssentialDown || !Settings::GetTriggerEssentialDown() || a_actor->IsPlayerRef())
+        if (!a_actor || a_lifeState != ACTOR_LIFE_STATE::kEssentialDown || !Settings::GetTriggerEssentialDown() || a_actor->IsPlayerRef() || KnockoutHandler::IsInBrawl(a_actor))
         {
             return _SetLifeState(a_actor, a_lifeState);
         }
@@ -107,14 +114,15 @@ namespace KnockoutExtensions
     }
     void GetUpHook::InitiateGetUpPackage(Actor *actor)
     {
-        auto* state = actor->AsActorState(); 
-        if (true) { return; }
+        if (!actor) { return; }
+
+        auto* state = actor->AsActorState();
 
         _InitiateGetUpPackage(actor); 
     }
     bool PlayerActivateHook::ActivateRef(TESObjectREFR *a_ref, TESObjectREFR *a_activate_trigger, uint8_t a_arg2, TESBoundObject *a_object, int32_t a_count, bool a_defaultProcessingOnly)
     {
-        if (auto* actor = a_ref->As<Actor>())
+        if (auto* actor = a_ref ? a_ref->As<Actor>() : nullptr)
         {
             if (auto* actor_state = actor->AsActorState())
             {
@@ -126,12 +134,12 @@ namespace KnockoutExtensions
                         //This was causing crashes; replaced with RE::TESObjectREFR::OpenContainer(int type)
                         //0 is normal open container (no stealing)
                         //1 is stealing
-                        actor->OpenContainer(1);
+                        RE::ContainerMenu::OpenMenu(actor, RE::ContainerMenu::ContainerMode::kLoot);
                         return true;
                     }
                     //OpenInventory(actor, 1);
                     //same as above
-                    actor->OpenContainer(0);
+                    RE::ContainerMenu::OpenMenu(actor, RE::ContainerMenu::ContainerMode::kSteal);
                     return true;
                 }
             }
@@ -177,7 +185,10 @@ namespace KnockoutExtensions
         // return false;
         uint32_t v2; // er8
         long v4;          // eax
-        v2 = (uint32_t)actor->AsActorState()->GetLifeState();  
+        //v2 = (uint32_t)actor->AsActorState()->GetLifeState();
+        auto* actorState = actor ? actor->AsActorState() : nullptr;
+        if (!actorState) { return false; }
+        v2 = (uint32_t)actorState->GetLifeState();  
         if (a_notEssential)
         {
             if (v2 == 3)
@@ -201,26 +212,38 @@ namespace KnockoutExtensions
         //     return controller->flags.any(CHARACTER_FLAGS::kFollowRagdoll);  
         // }
         
-        auto* actor_state = a_actor->AsActorState(); 
+        auto* actor_state = a_actor ? a_actor->AsActorState() : nullptr; 
+        if (!actor_state) { return false; }
         return actor_state->GetLifeState() == ACTOR_LIFE_STATE::kUnconcious && actor_state->actorState2.reanimating == 0 && (actor_state->GetKnockState() == KNOCK_STATE_ENUM::kDown || actor_state->GetKnockState() == KNOCK_STATE_ENUM::kOut); 
     }
     void ConcussionStateHook::Start(ConcussionEffect *a_effect)
     {
-        auto* refr = a_effect->target->GetTargetStatsObject();
-        if (!refr)
+        auto* magicTarget = a_effect ? a_effect->target : nullptr;
+        auto* refr = magicTarget ? magicTarget->GetTargetStatsObject() : nullptr;
+        auto* target_actor = refr ? refr->As<Actor>() : nullptr;
+        auto* taskInterface = SKSE::GetTaskInterface();
+        if (!target_actor || !taskInterface)
         {
             return;
+            //return _Start(a_effect);
         }
-        auto* target_actor = refr->As<Actor>(); 
 
-        auto* caster = a_effect->GetCasterActor().get(); 
-        if (!target_actor) { return; }
+        auto casterPtr = a_effect->GetCasterActor(); // may be empty (trap, caster gone)
         target_actor->SetLifeState(ACTOR_LIFE_STATE::kUnconcious); 
-        SKSE::GetTaskInterface()->AddTask(
-            [target_actor, caster](
+
+        // Handles, not raw pointers: the task runs later, and either actor
+        // may have unloaded by then.
+        auto targetHandle = target_actor->CreateRefHandle();
+        auto casterHandle = casterPtr ? casterPtr->CreateRefHandle() : ActorHandle{};
+        taskInterface->AddTask(
+            // [target_actor, caster](
+            [targetHandle, casterHandle]( //replace if concussion application shows any issues
             )
             {
-                KnockoutHandler::ApplyUnconscious(target_actor, caster);
+                auto target = targetHandle.get();
+                if (!target) { return; }
+                auto caster = casterHandle.get(); // null is handled by ApplyUnconscious
+                KnockoutHandler::ApplyUnconscious(target.get(), caster.get());
             }
         ); 
 
@@ -228,19 +251,26 @@ namespace KnockoutExtensions
     }
     void ConcussionStateHook::Finish(ConcussionEffect *a_effect)
     {
-        auto* refr = a_effect->target->GetTargetStatsObject();
-        if (!refr)
+        auto* magicTarget = a_effect ? a_effect->target : nullptr;
+        auto* refr = magicTarget ? magicTarget->GetTargetStatsObject() : nullptr;
+        auto* target_actor = refr ? refr->As<Actor>() : nullptr;
+        auto* taskInterface = SKSE::GetTaskInterface();
+        if (!target_actor || !taskInterface)
         {
             return;
+            //return _Finish(a_effect);
         }
-        auto* target_actor = refr->As<Actor>(); 
-        if (!target_actor) { return; }
+
         target_actor->SetLifeState(ACTOR_LIFE_STATE::kAlive);
-        SKSE::GetTaskInterface()->AddTask(
-            [target_actor](
+        auto targetHandle = target_actor->CreateRefHandle();
+        taskInterface->AddTask(
+            // [target_actor](
+            [targetHandle](
             )
             {
-                KnockoutHandler::RecoverUnconscious(target_actor);
+                auto target = targetHandle.get();
+                if (!target) { return; }
+                KnockoutHandler::RecoverUnconscious(target.get());
             }
         );
         _Finish(a_effect); 
@@ -277,6 +307,7 @@ namespace KnockoutExtensions
         */
     bool ConcussionStateHook::CanFinish(ConcussionEffect *a_effect)
     {
+        if (!a_effect) { return false; }
         auto* calendar = Calendar::GetSingleton(); 
         float timescale = calendar ? calendar->GetTimescale() : 20.f; 
         return a_effect->elapsedSeconds * timescale > a_effect->duration; 

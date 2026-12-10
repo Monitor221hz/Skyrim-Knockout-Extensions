@@ -376,11 +376,14 @@ namespace ActorUtil
 
         static int64_t GetHighestDetectionValue(Actor *a_target, uint64_t *a_witnessCount)
         {
-            return GetHighestDetectionValueFromList(ProcessLists::GetSingleton(), a_target, a_witnessCount);
+            auto* processLists = ProcessLists::GetSingleton();
+            if (!processLists || !a_target || !a_witnessCount) { return 0; }
+            return GetHighestDetectionValueFromList(processLists, a_target, a_witnessCount);
         }
         //1405DE810       1406042C0
         static void SendAssaultAlarm(Actor *a_victim, Actor *a_assaulter, bool arg3)
         {
+            if (!a_victim || !a_assaulter) { return; }
             using func_t = decltype(SendAssaultAlarm); 
             REL::Relocation<func_t> func { RELOCATION_ID(36429, 37424) };
             func(a_victim, a_assaulter, arg3);
@@ -395,6 +398,7 @@ namespace ActorUtil
     {
         static void PushActorAway(AIProcess *a_process, Actor *a_target, NiPoint3 *a_origin, float a_magnitude)
         {
+            if (!a_process || !a_target || !a_origin) { return; }
             if (!a_process->InHighProcess()) 
             { 
                 auto* actor = a_process->GetUserData();
@@ -419,6 +423,7 @@ namespace FormUtil
             if (!modname.length() || !formid)
                 return nullptr;
             RE::TESDataHandler *dh = RE::TESDataHandler::GetSingleton();
+            if (!dh) { return nullptr; }
             return dh->LookupForm(formid, modname); 
 
             }
@@ -478,9 +483,11 @@ namespace FormUtil
         public:
             static BGSBaseAlias *FindAliasByName(std::string_view name, TESQuest *owningQuest)
             {
+                if (!owningQuest) { return nullptr; }
                 RE::BSWriteLockGuard AliasLock{owningQuest->aliasAccessLock};
                 for (auto *alias : owningQuest->aliases)
                 {
+                if (!alias) { continue; }
                 std::string aliasName = alias->aliasName.c_str();
                 if (aliasName == name)
                     return alias;
@@ -495,6 +502,7 @@ namespace NifUtil
 		{
             static NiAVObject* Clone(NiAVObject* original)
             {
+                if (!original) { return nullptr; }
                 typedef NiAVObject* (*func_t)(NiAVObject* avObj);
 		        REL::Relocation<func_t> func{ RELOCATION_ID(68835, 70187) };
 		        return func(original);
@@ -503,6 +511,7 @@ namespace NifUtil
 				RE::NiNode*              a_root,
 				const RE::BSFixedString& a_name)
 			{
+				if (!a_root) { return nullptr; }
 				return a_root->GetObjectByName(a_name);
 			}
 
@@ -510,6 +519,7 @@ namespace NifUtil
 				RE::NiAVObject* a_object,
 				RE::NiNode*     a_node)
 			{
+				if (!a_object || !a_node) { return; }
 				if (a_object->parent != a_node)
 				{
 					a_node->AttachChild(a_object, true);
@@ -519,6 +529,7 @@ namespace NifUtil
             static std::vector<BSGeometry*> GetAllGeometries(RE::NiAVObject* root)
             {
                 std::vector<BSGeometry*> geometries; 
+                if (!root) { return geometries; }
                 RE::BSVisit::TraverseScenegraphGeometries(root, [&](BSGeometry* geom)-> RE::BSVisit::BSVisitControl 
                 {
                     geometries.emplace_back(geom); 
@@ -533,6 +544,7 @@ namespace NifUtil
     {
         static RE::NiNode* GetActorNode(RE::Actor* actor, std::string nodeName)
         {
+                if (!actor) { return nullptr; }
                 auto root = actor->Get3D();
                 if (!root) return nullptr;
 
@@ -548,7 +560,7 @@ namespace NifUtil
         static void AttachToNode(RE::NiAVObject* obj, RE::Actor* actor, std::string nodeName)
         {
             auto* node = GetActorNode(actor, nodeName);
-            if (node)
+            if (node && obj)
             {
                 node->AttachChild(obj, true);
                 SKSE::log::info("Object Attached");
@@ -559,18 +571,20 @@ namespace NifUtil
     {
         static bool ToggleMeshCollision(RE::NiAVObject* root,RE::bhkWorld* world, bool collisionState)
         {
-            constexpr auto no_collision_flag = static_cast<std::uint32_t>(RE::CFilter::Flag::kNoCollision);
+            //constexpr auto no_collision_flag = static_cast<std::uint32_t>(RE::CFilter::Flag::kNoCollision);
+            constexpr auto no_collision_flag = static_cast<std::uint32_t>(RE::CFilter::Flags::kNoCollision);
 					if (root && world) {
 						
 							RE::BSWriteLockGuard locker(world->worldLock);
 
 							RE::BSVisit::TraverseScenegraphCollision(root, [&](RE::bhkNiCollisionObject* a_col) -> RE::BSVisit::BSVisitControl {
-								if (auto hkpBody = a_col->body ? static_cast<RE::hkpWorldObject*>(a_col->body->referencedObject.get()) : nullptr; hkpBody) {
+                                //if (auto hkpBody = a_col->body ? static_cast<RE::hkpWorldObject*>(a_col->body->referencedObject.get()) : nullptr; hkpBody)
+								if (auto hkpBody = a_col && a_col->body ? static_cast<RE::hkpWorldObject*>(a_col->body->referencedObject.get()) : nullptr; hkpBody) {
 									auto& filter = hkpBody->collidable.broadPhaseHandle.collisionFilterInfo;
 									if (!collisionState) {
-										filter |= no_collision_flag;
+										filter.filter |= no_collision_flag;
 									} else {
-										filter &= ~no_collision_flag;
+                                        filter.filter &= ~no_collision_flag;
 									}
 								}
 								return RE::BSVisit::BSVisitControl::kContinue;
@@ -584,18 +598,18 @@ namespace NifUtil
         }
          static bool RemoveMeshCollision(RE::NiAVObject* root,RE::bhkWorld* world, bool collisionState)
         {
-            constexpr auto no_collision_flag = static_cast<std::uint32_t>(RE::CFilter::Flag::kNoCollision);
+            constexpr auto no_collision_flag = static_cast<std::uint32_t>(RE::CFilter::Flags::kNoCollision);
 					if (root && world) {
 						
 							RE::BSWriteLockGuard locker(world->worldLock);
 
 							RE::BSVisit::TraverseScenegraphCollision(root, [&](RE::bhkNiCollisionObject* a_col) -> RE::BSVisit::BSVisitControl {
-								if (auto hkpBody = a_col->body ? static_cast<RE::hkpWorldObject*>(a_col->body->referencedObject.get()) : nullptr; hkpBody) {
+								if (auto hkpBody = a_col && a_col->body ? static_cast<RE::hkpWorldObject*>(a_col->body->referencedObject.get()) : nullptr; hkpBody) {
 									auto& filter = hkpBody->collidable.broadPhaseHandle.collisionFilterInfo;
 									if (!collisionState) {
-										filter |= no_collision_flag;
+                                        filter.filter |= no_collision_flag;
 									} else {
-										filter &= ~no_collision_flag;
+                                        filter.filter &= ~no_collision_flag;
 									}
 								}
 								return RE::BSVisit::BSVisitControl::kContinue;

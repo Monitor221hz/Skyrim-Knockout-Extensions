@@ -1,16 +1,16 @@
 {
   "default-registry": {
     "kind": "git",
-    "baseline": "259647f0608545963fa235c5829cfd4db3d28acf",
+    "baseline": "0e54c56a29db185d784a3afeb864b8ca822c1866",
     "repository": "https://github.com/microsoft/vcpkg.git"
   },
   "registries": [
     {
       "kind": "git",
-      "baseline": "6309841a1ce770409708a67a9ba5c26c537d2937",
-      "repository": "https://gitlab.com/colorglass/vcpkg-colorglass",
+      "baseline": "9f4386dc815ee0b239e76160d6ca4369d1978798",
+      "repository": "https://github.com/Monitor221hz/modding-vcpkg-ports",
       "packages": [
-        "commonlibsse-ng"
+        "commonlibsse-ng-fork"
       ]
     }
   ]

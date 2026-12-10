@@ -13,15 +13,23 @@ namespace KnockoutExtensions
     
     constexpr uint32_t SerializeActor = 'KNAC';
 
+    // DGIntimidateQuest in Skyrim.esm: the vanilla brawl quest.
+    constexpr FormID BrawlQuestFormID = 0x00047AE6;
+
     class KnockoutHandler
     {
 
         public:
             static bool CanPassOut(Actor *a_actor);
+            static bool IsInBrawl(Actor* a_actor);
             static void ApplyUnconscious(Actor* a_actor);
             static void ApplyUnconscious(Actor* a_actor, Actor* a_causer);
+            //Newly added helper functions
+            static bool IsFinisher(const HitData* a_hitData, Actor* a_attacker);
+            static void FinishOff(Actor* a_actor, Actor* a_killer, float a_damage);
 
             static void RecoverUnconscious(Actor* a_actor);
+            static void WakeUp(Actor* a_actor);
 
             static void UpdateTrackedActors();
 
@@ -54,6 +62,9 @@ namespace KnockoutExtensions
             
             static void InterruptAll(Actor* a_actor);
             static void SetUnconsciousFlags(Actor *a_actor);
+            //New helper functions
+            static void ClearUnconsciousFlags(Actor* a_actor);
+
     };
 
 }

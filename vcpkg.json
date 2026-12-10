@@ -1,5 +1,6 @@
 {
-  "name": "hello-world-template",
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "hello-world",
   "version-string": "0.0.1",
   "dependencies": [
     "directxmath",
@@ -8,12 +9,11 @@
     {
       "name": "spdlog",
       "default-features": false,
-      "features": [
-        "wchar"
-      ]
+      "features": [ "wchar" ]
     },
     "xbyak",
     "simpleini",
     "nlohmann-json"
   ]
 }
+
