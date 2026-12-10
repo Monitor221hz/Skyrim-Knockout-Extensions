@@ -34,6 +34,12 @@ namespace KnockoutExtensions
         if (Settings::GetTriggerBrawl() && (a_hitData->weapon != nullptr && a_hitData->weapon->GetWeaponType() == WEAPON_TYPE::kHandToHandMelee) && !a_hitData->flags.any(HitData::Flag::kPowerAttack) && a_hitData->flags.any(HitData::Flag::kFatal))
         {
             a_hitData->totalDamage = 0.0f;
+
+            if (attacker->IsInKillMove() || target_actor->IsInKillMove())
+            {
+                KnockoutHandler::QueueUnconsciousAfterKillMove(target_actor, attacker);
+                return _ProcessHitEvent(a_target, a_hitData);
+            }
             target_actor->SetLifeState(ACTOR_LIFE_STATE::kUnconcious); 
             KnockoutHandler::ApplyUnconscious(target_actor, attacker);
             KnockoutHandler::TrackActor(target_actor);
@@ -71,7 +77,8 @@ namespace KnockoutExtensions
         }
 
         framesElapsed = 0;
-        KnockoutHandler::UpdateTrackedActors(); 
+        KnockoutHandler::UpdateTrackedActors();
+        KnockoutHandler::UpdatePendingKillMoveKnockouts();
         _Update(a_this, a_delta);
     }
 

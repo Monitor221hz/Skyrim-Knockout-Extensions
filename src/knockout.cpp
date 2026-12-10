@@ -16,6 +16,54 @@ namespace KnockoutExtensions
         a_actor->StopInteractingQuick(true);  
     }
 
+    void KnockoutHandler::QueueUnconsciousAfterKillMove(Actor* a_actor, Actor* a_attacker)
+    {
+        if (!a_actor) { return; }
+        ActorHandle target_handle = a_actor->CreateRefHandle();
+        ActorHandle attacker_handle = a_attacker ? a_attacker->CreateRefHandle() : ActorHandle{};
+        PendingKnockout entry {
+            target_handle,
+            attacker_handle
+        };
+
+        WriteLocker locker(pendingLock);
+        for (auto& entry : pendingKillMoveKnockouts)
+        {
+            if (entry.target == target_handle) { return; }
+        }
+        pendingKillMoveKnockouts.push_back(std::move(entry));
+    }
+
+    void KnockoutHandler::UpdatePendingKillMoveKnockouts()
+    {
+        std::vector<PendingKnockout> ready;
+        {
+            WriteLocker locker(pendingLock);
+            auto it = pendingKillMoveKnockouts.begin();
+            while (it != pendingKillMoveKnockouts.end())
+            {
+                auto target = it->target.get();
+                if (target && target->IsInKillMove())
+                {
+                    ++it;                                   // still animating: keep it
+                    continue;
+                }
+                if (target) { ready.push_back(*it); }       // finished: move it out
+                it = pendingKillMoveKnockouts.erase(it);    // gone or finished: remove it
+            }
+        }
+
+        for (auto& entry : ready)                           // no lock held from here on
+        {
+            auto target = entry.target.get();
+            if (!target || target->IsDead()) { continue; }
+            auto attacker = entry.attacker.get();
+            target->SetLifeState(ACTOR_LIFE_STATE::kUnconcious);
+            ApplyUnconscious(target.get(), attacker.get());
+            TrackActor(target.get());
+        }
+    }
+
     bool KnockoutHandler::IsInBrawl(Actor* a_actor)
     {
         if (!a_actor) { return false; }

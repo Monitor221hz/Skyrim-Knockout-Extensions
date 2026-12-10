@@ -27,6 +27,9 @@ namespace KnockoutExtensions
             //Newly added helper functions
             static bool IsFinisher(const HitData* a_hitData, Actor* a_attacker);
             static void FinishOff(Actor* a_actor, Actor* a_killer, float a_damage);
+            static void QueueUnconsciousAfterKillMove(Actor* a_actor, Actor* a_attacker);
+            static void UpdatePendingKillMoveKnockouts();
+
 
             static void RecoverUnconscious(Actor* a_actor);
             static void WakeUp(Actor* a_actor);
@@ -41,11 +44,17 @@ namespace KnockoutExtensions
             static void GameSaveCallback(SKSE::SerializationInterface* serde);
             static void GameLoadCallback(SKSE::SerializationInterface* serde);
             static void GameRevertCallback(SKSE::SerializationInterface* serde);
-            static void FormDeleteCallback(RE::VMHandle handle); 
+            static void FormDeleteCallback(RE::VMHandle handle);
         private:
             using Lock = std::shared_mutex;
             using ReadLocker = std::shared_lock<Lock>;
             using WriteLocker = std::unique_lock<Lock>;
+
+            struct PendingKnockout { ActorHandle target; ActorHandle attacker; };
+            
+            static inline std::vector<PendingKnockout> pendingKillMoveKnockouts;
+            
+            static inline Lock pendingLock;
 
             static inline Lock actorLock; 
 
